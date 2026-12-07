@@ -16,17 +16,11 @@ The SGL-WQS methods article is published in *Environment International*:
 
 The DOI resolves to the publisher's open-access article page.
 The accepted-revision implementation is archived as `v1.0.0`; the current
-maintenance release is `v1.0.1`. The original `paper/envint-revision-docs`
+maintenance release is `v1.0.2`. The original `paper/envint-revision-docs`
 branch remains available for revision-history reproducibility.
 
 ```r
-remotes::install_github("siero5335/sglwqs@v1.0.1")
-```
-
-To test the tied-score fix (package version 1.0.2) before a tagged release:
-
-```r
-remotes::install_github("siero5335/sglwqs@codex/tied-score-simulation-audit")
+remotes::install_github("siero5335/sglwqs@v1.0.2")
 ```
 
 ## Features
@@ -58,7 +52,7 @@ install.packages("mice")                        # Multiple imputation
 
 ```r
 # Method 1: Install from tar.gz (recommended)
-install.packages("sglwqs_1.0.1.tar.gz", repos = NULL, type = "source")
+install.packages("sglwqs_1.0.2.tar.gz", repos = NULL, type = "source")
 
 # Method 2: Install from directory
 install.packages("/path/to/sglwqs", repos = NULL, type = "source")
