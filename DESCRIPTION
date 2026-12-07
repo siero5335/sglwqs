@@ -1,6 +1,6 @@
 Package: sglwqs
 Title: Weighted Quantile Sum Regression with Sparse Group Lasso
-Version: 1.0.1
+Version: 1.0.2
 Authors@R: 
     person("Akifumi", "Eguchi", email = "siero5335@gmail.com", role = c("aut", "cre"))
 Description: Performs Weighted Quantile Sum (WQS) regression using Sparse Group 

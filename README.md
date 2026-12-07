@@ -23,6 +23,12 @@ branch remains available for revision-history reproducibility.
 remotes::install_github("siero5335/sglwqs@v1.0.1")
 ```
 
+To test the tied-score fix (package version 1.0.2) before a tagged release:
+
+```r
+remotes::install_github("siero5335/sglwqs@codex/tied-score-simulation-audit")
+```
+
 ## Features
 
 - **Quantile Transformation**: Automatically converts continuous variables into quantile-based categories

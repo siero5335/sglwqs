@@ -1,4 +1,6 @@
-# Development version
+# sglwqs 1.0.2
+
+## Bug fixes
 
 * When tied exposure values collapse quantile cutpoints (for example, after
   substitution at a detection limit), the training step now saves its fallback
