@@ -1,3 +1,17 @@
+# Development version
+
+* When tied exposure values collapse quantile cutpoints (for example, after
+  substitution at a detection limit), the training step now saves its fallback
+  scoring rule for validation and prediction. Previously, training used rank
+  scores but reapplication used the deduplicated cutpoints, so the same value
+  could receive different scores. Training scores and selection weights are
+  unchanged. Refit previously saved models to use the new rule.
+* No change attributable to this fix was identified in the published results
+  checked. Two additional public notebooks showed differences: some validation
+  GLM estimates and p-values changed in the 43-exposure simulation, and
+  validation scores changed in the nutrient demo (downstream estimates were
+  not compared for that demo).
+
 # sglwqs 1.0.1
 
 ## Documentation

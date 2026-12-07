@@ -12,3 +12,4 @@
 ^sglwqs\.Rcheck/
 ^build$
 ^build/
+^audits/

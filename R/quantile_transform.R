@@ -145,9 +145,16 @@ quantile_transform <- function(data, n_quantiles = 4, var_names = NULL,
           weights = if (!is.null(weights)) weights[not_na] else NULL,
           method = break_info$fallback
         )
+        # Store the first observed value of each occupied score. New values
+        # between observations retain the score of the lower interval.
+        ord <- order(x[not_na])
+        scores <- q[not_na, i][ord]
+        first <- !duplicated(scores)
         breaks_list[[i]] <- list(
           breaks = breaks_unique,
-          fallback = break_info$fallback
+          fallback = break_info$fallback,
+          score_lower = x[not_na][ord][first],
+          scores = scores[first]
         )
         next
       }
@@ -155,6 +162,11 @@ quantile_transform <- function(data, n_quantiles = 4, var_names = NULL,
       breaks_list[[i]] <- list(breaks = breaks, fallback = "cut")
     } else {
       break_spec <- .normalize_break_spec(breaks_list[[i]])
+      if (!is.null(break_spec$score_lower)) {
+        bin <- findInterval(x[not_na], break_spec$score_lower)
+        q[not_na, i] <- break_spec$scores[pmax(1L, bin)]
+        next
+      }
       breaks <- break_spec$breaks
       
       if (length(breaks) < 2 || all(is.na(breaks))) {
