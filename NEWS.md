@@ -7,7 +7,14 @@
   scoring rule for validation and prediction. Previously, training used rank
   scores but reapplication used the deduplicated cutpoints, so the same value
   could receive different scores. Training scores and selection weights are
-  unchanged. Refit previously saved models to use the new rule.
+  unchanged.
+* With `validation = FALSE, refit = "full"`, the downstream GLM reuses the
+  original full-data scores. Its coefficients, standard errors and p-values,
+  and predictions from `predict(fit)` without new data, are unchanged by
+  this fix. This also applies when bootstrap weights are used. By contrast,
+  `predict(fit, newdata = ...)` scores raw exposures again, even when given
+  the original rows. Refit previously saved models to use the new scoring
+  rule for such predictions.
 * No change attributable to this fix was identified in the published results
   checked. Two additional public notebooks showed differences: some validation
   GLM estimates and p-values changed in the 43-exposure simulation, and
