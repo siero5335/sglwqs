@@ -62,7 +62,16 @@ or a logical column mask.}
 \item{groups}{Optional named list specifying variable groups for Group Lasso penalty.
 Example: list(PCBs = c("var1", "var2"), Phthalates = c("var3", "var4"))}
 
-\item{n_quantiles}{Integer. Number of quantiles for transformation (default: 4).}
+\item{n_quantiles}{Integer. Number of quantiles for transformation (default: 4).
+Use \code{NULL} to supply finite numeric exposure scores computed
+outside the package (for example a chosen coding of non-detects); they
+are used as given in selection, validation and refits, and
+\code{predict(newdata = ...)} then needs scores on the same scale.
+No cutpoints are learned, so \code{quantile_weights} cannot be used, and
+weights are relative to the units of the supplied scores: scores on
+different scales give weights that mix importance and scale. Score the
+rows with a rule fixed before the split (or learned on training rows
+only) to avoid information leakage into held-out summaries.}
 
 \item{family}{Character. Family for GLM ("gaussian" or "binomial", default: "gaussian").}
 

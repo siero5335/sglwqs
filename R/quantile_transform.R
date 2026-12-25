@@ -352,3 +352,35 @@ quantile_transform <- function(data, n_quantiles = 4, var_names = NULL,
     fallback = "cut"
   )
 }
+
+
+#' Transform exposures for sglwqs, or pass precomputed scores through
+#'
+#' With `n_quantiles = NULL` the exposures are taken as finite numeric scores
+#' computed outside the package (no cutpoints are learned, `breaks_list` and
+#' `weights` are ignored and `breaks` is returned as `NULL`). Otherwise this is
+#' `quantile_transform()`.
+#' @keywords internal
+#' @noRd
+.transform_sglwqs_exposures <- function(data, n_quantiles, var_names = NULL,
+                                        breaks_list = NULL, weights = NULL) {
+  if (!is.null(n_quantiles)) {
+    return(quantile_transform(data, n_quantiles = n_quantiles,
+                              var_names = var_names,
+                              breaks_list = breaks_list, weights = weights))
+  }
+  scores <- as.matrix(data)
+  if (!is.numeric(scores) || any(!is.finite(scores))) {
+    stop("With `n_quantiles = NULL`, exposures must be finite numeric scores.",
+         call. = FALSE)
+  }
+  if (is.null(var_names)) var_names <- colnames(scores)
+  if (is.null(var_names) || length(var_names) != ncol(scores) ||
+      anyNA(var_names) || any(!nzchar(var_names)) || anyDuplicated(var_names)) {
+    stop("With `n_quantiles = NULL`, exposure scores need unique, nonempty column names.",
+         call. = FALSE)
+  }
+  storage.mode(scores) <- "double"
+  colnames(scores) <- var_names
+  list(q = scores, breaks = NULL)
+}

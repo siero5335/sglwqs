@@ -14,6 +14,15 @@
 #' @param groups Optional named list specifying variable groups for Group Lasso penalty.
 #'   Example: list(PCBs = c("var1", "var2"), Phthalates = c("var3", "var4"))
 #' @param n_quantiles Integer. Number of quantiles for transformation (default: 4).
+#'   Use \code{NULL} to supply finite numeric exposure scores computed
+#'   outside the package (for example a chosen coding of non-detects); they
+#'   are used as given in selection, validation and refits, and
+#'   \code{predict(newdata = ...)} then needs scores on the same scale.
+#'   No cutpoints are learned, so \code{quantile_weights} cannot be used, and
+#'   weights are relative to the units of the supplied scores: scores on
+#'   different scales give weights that mix importance and scale. Score the
+#'   rows with a rule fixed before the split (or learned on training rows
+#'   only) to avoid information leakage into held-out summaries.
 #' @param family Character. Family for GLM ("gaussian" or "binomial", default: "gaussian").
 #' @param lambda Character or numeric. Lambda selection method ("lambda.min" or "lambda.1se") 
 #'   or a specific lambda value (default: "lambda.min").
@@ -631,7 +640,15 @@ sglwqs <- function(X = NULL, y = NULL, covariates = NULL, groups = NULL, n_quant
     )
   }
 
-  if (quantile_weights_supplied) {
+  if (is.null(n_quantiles)) {
+    # Precomputed scores: no cutpoints are learned, so no cutpoint weights.
+    if (quantile_weights_supplied) {
+      stop("`quantile_weights` requires a quantile transformation; ",
+           "it cannot be used with `n_quantiles = NULL`.", call. = FALSE)
+    }
+    quantile_weights <- NULL
+    quantile_weights_source <- "not_applicable"
+  } else if (quantile_weights_supplied) {
     quantile_weights <- .validate_quantile_weights(quantile_weights, n)
     quantile_weights_source <- "explicit"
   } else if (survey_mode) {
@@ -680,7 +697,7 @@ sglwqs <- function(X = NULL, y = NULL, covariates = NULL, groups = NULL, n_quant
     quantile_weights_train <- if (!is.null(quantile_weights)) quantile_weights[train_idx] else NULL
     obs_weights_train <- if (!is.null(obs_weights)) obs_weights[train_idx] else NULL
     
-    train_qt_result <- quantile_transform(
+    train_qt_result <- .transform_sglwqs_exposures(
       X_train_raw,
       n_quantiles = n_quantiles,
       var_names = var_names,
@@ -693,8 +710,8 @@ sglwqs <- function(X = NULL, y = NULL, covariates = NULL, groups = NULL, n_quant
     train_breaks <- train_qt_result$breaks
     
     # Validation: apply breaks learned on train data
-    val_qt_result <- quantile_transform(X_val_raw, n_quantiles = n_quantiles, 
-                                         var_names = var_names, breaks_list = train_breaks)
+    val_qt_result <- .transform_sglwqs_exposures(X_val_raw, n_quantiles = n_quantiles,
+                                                 var_names = var_names, breaks_list = train_breaks)
     X_val <- val_qt_result$q
     if (!is.null(rownames(X_val_raw))) {
       rownames(X_val) <- rownames(X_val_raw)
@@ -712,8 +729,8 @@ sglwqs <- function(X = NULL, y = NULL, covariates = NULL, groups = NULL, n_quant
     }
     
     # Quantile transform all data (for output) - apply train breaks to full data
-    full_qt_result <- quantile_transform(X, n_quantiles = n_quantiles, 
-                                          var_names = var_names, breaks_list = train_breaks)
+    full_qt_result <- .transform_sglwqs_exposures(X, n_quantiles = n_quantiles,
+                                                  var_names = var_names, breaks_list = train_breaks)
     X_quantile <- full_qt_result$q
     if (!is.null(rownames(X))) {
       rownames(X_quantile) <- rownames(X)
@@ -722,7 +739,7 @@ sglwqs <- function(X = NULL, y = NULL, covariates = NULL, groups = NULL, n_quant
     
   } else {
     # Quantile transform (computed on full data)
-    qt_result <- quantile_transform(
+    qt_result <- .transform_sglwqs_exposures(
       X,
       n_quantiles = n_quantiles,
       var_names = var_names,
@@ -1225,7 +1242,11 @@ print.sglwqs <- function(x, ...) {
   cat("========================================================\n\n")
   cat("Number of observations:", x$n, "\n")
   cat("Number of exposures:", x$p, "\n")
-  cat("Number of quantiles:", x$n_quantiles, "\n")
+  if (is.null(x$n_quantiles)) {
+    cat("Exposure scores: precomputed (n_quantiles = NULL)\n")
+  } else {
+    cat("Number of quantiles:", x$n_quantiles, "\n")
+  }
   cat("Family:", x$family, "\n")
   cat("Lambda:", x$lambda, "\n")
   

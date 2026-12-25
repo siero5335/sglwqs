@@ -63,7 +63,8 @@ column inside \code{mids_obj}.}
 
 \item{groups}{Named list specifying variable groups for Group Lasso penalty.}
 
-\item{n_quantiles}{Integer. Number of quantiles (default: 4).}
+\item{n_quantiles}{Integer. Number of quantiles (default: 4), or \code{NULL}
+for precomputed scores (see \code{\link{sglwqs}}).}
 
 \item{family}{Character. "gaussian" or "binomial" (default: "gaussian").}
 

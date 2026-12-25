@@ -17,7 +17,8 @@
 #'   column inside \code{mids_obj}.
 #' @param covariates Optional alias for \code{covariate_vars}.
 #' @param groups Named list specifying variable groups for Group Lasso penalty.
-#' @param n_quantiles Integer. Number of quantiles (default: 4).
+#' @param n_quantiles Integer. Number of quantiles (default: 4), or \code{NULL}
+#'   for precomputed scores (see \code{\link{sglwqs}}).
 #' @param family Character. "gaussian" or "binomial" (default: "gaussian").
 #' @param lambda Character or numeric. Lambda selection method (default: "lambda.min").
 #' @param nfolds Integer. Number of CV folds (default: 10).

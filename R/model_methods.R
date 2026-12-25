@@ -5,7 +5,9 @@
 #'
 #' @param object A fitted \code{sglwqs} object.
 #' @param newdata Optional data frame or matrix containing exposure variables.
-#'   If \code{NULL}, training quantile-transformed exposures are used.
+#'   If \code{NULL}, training quantile-transformed exposures are used. For a
+#'   model fitted with \code{n_quantiles = NULL}, supply precomputed scores on
+#'   the same scale as those used for fitting.
 #' @param covariates Optional covariate data frame or matrix for \code{newdata}.
 #'   If omitted, covariates are searched in non-exposure columns of \code{newdata}.
 #' @param type Prediction type: \code{"response"} (default), \code{"link"},
@@ -106,7 +108,7 @@ predict.sglwqs <- function(object, newdata = NULL, covariates = NULL,
     cov_matrix <- object$cov_matrix
   } else {
     X_raw <- .extract_exposure_matrix(newdata, object$var_names)
-    qt_result <- quantile_transform(
+    qt_result <- .transform_sglwqs_exposures(
       data = X_raw,
       n_quantiles = object$n_quantiles,
       var_names = object$var_names,

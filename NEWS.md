@@ -1,5 +1,17 @@
 # sglwqs 1.0.4
 
+## New features
+
+* `sglwqs(n_quantiles = NULL)` accepts finite numeric exposure scores
+  computed outside the package and uses them as given in selection,
+  validation, refits and `predict()` (ported from the 1.0.2.9001 Stage 1
+  research build). No cutpoints are learned, so `quantile_weights` cannot be
+  used, and survey or observation weights are not taken as cutpoint weights
+  (`quantile_weights_source = "not_applicable"`). `predict(newdata = ...)`
+  needs new scores on the same scale. Selection weights are relative to the
+  units of the supplied scores, so scores on different scales give weights
+  that mix importance and scale.
+
 ## Bug fixes
 
 * The selection-stage fit now centers each design column (with the weighted

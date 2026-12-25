@@ -21,7 +21,9 @@
 \item{object}{A fitted \code{sglwqs} object.}
 
 \item{newdata}{Optional data frame or matrix containing exposure variables.
-If \code{NULL}, training quantile-transformed exposures are used.}
+If \code{NULL}, training quantile-transformed exposures are used. For a
+model fitted with \code{n_quantiles = NULL}, supply precomputed scores on
+the same scale as those used for fitting.}
 
 \item{covariates}{Optional covariate data frame or matrix for \code{newdata}.
 If omitted, covariates are searched in non-exposure columns of \code{newdata}.}
