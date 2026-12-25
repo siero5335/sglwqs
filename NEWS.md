@@ -1,3 +1,27 @@
+# sglwqs 1.0.3
+
+## Bug fixes
+
+* `quantile_transform()` with weights now scores tied values in the weighted
+  tie fallback at the midpoint of the weighted ECDF interval each tied value
+  occupies, the weighted counterpart of the average-rank rule used without
+  weights. Previously each tied value was scored at the upper end of its
+  interval, so a large block of tied values (for example, non-detects
+  substituted at a detection limit) received the same top score as the
+  detected values above it, and the exposure could become constant. For
+  example, with 80 non-detects and 20 detected values and equal weights, all
+  100 observations were scored 3; they are now scored 1 and 3, as without
+  weights.
+* Affected analyses use weights for quantile scoring (`quantile_weights`, or
+  by default the `survey_design` sampling weights or `obs_weights`) and have
+  at least one exposure whose weighted quantile cutpoints coincide because of
+  ties. Unweighted analyses and exposures without such ties are unaffected.
+  Rescoring of values not seen in training is unchanged from 1.0.2.
+* The published NHANES VOC demonstration (survey weights) is unaffected: its
+  largest tie share is 17.2% (URXCYM), and neither the full analysis data nor
+  500 random 60% training splits reach the weighted tie fallback
+  (`audits/weighted-tie-fallback/`).
+
 # sglwqs 1.0.2
 
 ## Bug fixes

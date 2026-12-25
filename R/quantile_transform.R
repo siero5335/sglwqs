@@ -268,12 +268,15 @@ quantile_transform <- function(data, n_quantiles = 4, var_names = NULL,
     valid <- !is.na(x) & !is.na(weights)
     x_valid <- x[valid]
     w_valid <- weights[valid]
-    probs <- seq(0, 1, length.out = n_quantiles + 1)
-    
     level_weights <- tapply(w_valid, x_valid, sum)
     level_weights <- level_weights[order(as.numeric(names(level_weights)))]
+    # Score each tied level at the midpoint of the weighted ECDF interval it
+    # occupies, the weighted analogue of the average-rank rule below. Using
+    # the upper end of the interval put a large tie block (e.g. non-detects)
+    # in the same top bin as every value above it.
     cdf_end <- cumsum(level_weights) / sum(level_weights)
-    bins <- cut(cdf_end, breaks = probs, include.lowest = TRUE, labels = FALSE) - 1
+    cdf_mid <- cdf_end - 0.5 * level_weights / sum(level_weights)
+    bins <- pmin(floor(cdf_mid * n_quantiles), n_quantiles - 1)
     bins[is.na(bins)] <- 0
     
     level_map <- stats::setNames(as.numeric(bins), names(level_weights))
