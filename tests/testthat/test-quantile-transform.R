@@ -103,3 +103,26 @@ test_that("weighted tie fallback does not collapse detected and non-detected", {
   fit <- fit_tie_fallback(lod_train, weights = rep(1, length(lod_train)))
   expect_lt(max(fit$q[lod_train == 0, 1]), min(fit$q[lod_train > 0, 1]))
 })
+
+test_that("tie fallback scores a value between training levels by its ECDF position", {
+  # 80 non-detects at 0 and 20 detects from 5 to 24. A new detect of 2 lies
+  # above 80% of the training data, so it belongs in the top quartile, not
+  # with the non-detects (its lower training neighbour).
+  x_train <- c(rep(0, 80), 5:24)
+  for (w in list(NULL, rep(1, length(x_train)))) {
+    fit <- fit_tie_fallback(x_train, weights = w)
+    q <- replay_scores(fit, c(0, 2, 5))
+    expect_gt(q[2], q[1])
+    expect_equal(q[2], 3)
+    expect_lte(q[2], q[3])
+  }
+})
+
+test_that("tie fallback specs without cumulative shares keep the lower-neighbour score", {
+  x_train <- c(rep(0, 80), 5:24)
+  fit <- fit_tie_fallback(x_train)
+  old <- fit$breaks
+  old$x[c("level_values", "level_cdf", "n_quantiles")] <- NULL
+  q_old <- unname(quantile_transform(cbind(x = c(0, 2)), breaks_list = old)$q[, 1])
+  expect_equal(q_old[2], q_old[1])
+})

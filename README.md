@@ -16,11 +16,11 @@ The SGL-WQS methods article is published in *Environment International*:
 
 The DOI resolves to the publisher's open-access article page.
 The accepted-revision implementation is archived as `v1.0.0`; the current
-maintenance release is `v1.0.3`. The original `paper/envint-revision-docs`
+maintenance release is `v1.0.4`. The original `paper/envint-revision-docs`
 branch remains available for revision-history reproducibility.
 
 ```r
-remotes::install_github("siero5335/sglwqs@v1.0.3")
+remotes::install_github("siero5335/sglwqs@v1.0.4")
 ```
 
 ## Features
@@ -52,7 +52,7 @@ install.packages("mice")                        # Multiple imputation
 
 ```r
 # Method 1: Install from tar.gz (recommended)
-install.packages("sglwqs_1.0.3.tar.gz", repos = NULL, type = "source")
+install.packages("sglwqs_1.0.4.tar.gz", repos = NULL, type = "source")
 
 # Method 2: Install from directory
 install.packages("/path/to/sglwqs", repos = NULL, type = "source")

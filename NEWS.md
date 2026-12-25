@@ -1,3 +1,44 @@
+# sglwqs 1.0.4
+
+## Bug fixes
+
+* The selection-stage fit now centers each design column (with the weighted
+  mean when observation weights are used) before calling `sparsegl`, and
+  shifts the stored intercepts back so that `coef()` and `predict()` on the
+  backend fit use the original scale. `sparsegl`'s `standardize = TRUE`
+  divides each column by its uncentered norm, so the penalty previously
+  depended on where a column started and on its mean/SD ratio: for example,
+  a detection flag coded 1/2 was penalized more than the same flag coded
+  0/1. The centers are stored in `fit$fit$sglwqs_x_center`.
+  - Fits whose exposures are all tie-free, unweighted quartile scores are
+    essentially unchanged: every column has the same mean/SD ratio, so the
+    penalty changes by a common factor that the cross-validated `lambda`
+    absorbs (on an explicit `lambda_path`, cross-validation may then pick a
+    neighbouring grid point). With a fixed numeric `lambda`, the penalty
+    strength that a given value corresponds to does change. With quantile
+    weights, each score's unweighted share differs slightly across columns,
+    so relative penalties can change slightly.
+  - Fits that include tie-fallback scores or binary columns can select
+    differently.
+  - In the published NHANES VOC demonstration (all 2090 rows, `lambda.min`,
+    three seeds), downstream estimates changed by at most 0.003 with survey
+    weights (for example, -0.176 to -0.179 for the negative
+    diene/alkene/epoxide index) and 0.006 without; selection weights
+    changed by at most 0.03 and 0.08, and a small negative URXCYM weight
+    (0.01-0.03) dropped to zero in two of three survey-weighted seeds. These
+    differences are of the same order as `sparsegl`'s convergence error at
+    its default tolerance on this design (`audits/backend-centering/`).
+* When stored tie-fallback breaks are reapplied (validation, prediction),
+  a value not seen in training that lies between two training values is now
+  scored by its position in the training ECDF, `floor(n_quantiles * F)`
+  where `F` is the (weighted) share of training data at or below it, kept
+  between the scores of its two neighbouring training values. Previously it
+  took the score of the nearest training value below it, so a detected value
+  below the smallest detected training value received the non-detect score.
+  Values outside the training range still get the lowest or
+  highest training score. Breaks saved by sglwqs 1.0.3 or earlier lack the
+  cumulative shares and keep the previous rule.
+
 # sglwqs 1.0.3
 
 ## Bug fixes

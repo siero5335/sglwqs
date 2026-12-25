@@ -145,26 +145,39 @@ quantile_transform <- function(data, n_quantiles = 4, var_names = NULL,
           weights = if (!is.null(weights)) weights[not_na] else NULL,
           method = break_info$fallback
         )
-        # Store the first observed value of each occupied score. New values
-        # between observations retain the score of the lower interval.
+        # Store the first observed value of each occupied score, plus the
+        # cumulative share of the training data at each training level
+        # (weighted when the fallback is weighted) for scoring unseen values
+        # that fall between training levels.
         ord <- order(x[not_na])
         scores <- q[not_na, i][ord]
         first <- !duplicated(scores)
+        level_w <- if (identical(break_info$fallback, "weighted_rank") &&
+                       !is.null(weights)) {
+          weights[not_na]
+        } else {
+          rep(1, sum(not_na))
+        }
+        level_ok <- !is.na(level_w)
+        level_w <- tapply(level_w[level_ok], x[not_na][level_ok], sum)
+        level_w <- level_w[order(as.numeric(names(level_w)))]
         breaks_list[[i]] <- list(
           breaks = breaks_unique,
           fallback = break_info$fallback,
           score_lower = x[not_na][ord][first],
-          scores = scores[first]
+          scores = scores[first],
+          level_values = as.numeric(names(level_w)),
+          level_cdf = as.numeric(cumsum(level_w) / sum(level_w)),
+          n_quantiles = n_quantiles
         )
         next
       }
-      
+
       breaks_list[[i]] <- list(breaks = breaks, fallback = "cut")
     } else {
       break_spec <- .normalize_break_spec(breaks_list[[i]])
       if (!is.null(break_spec$score_lower)) {
-        bin <- findInterval(x[not_na], break_spec$score_lower)
-        q[not_na, i] <- break_spec$scores[pmax(1L, bin)]
+        q[not_na, i] <- .replay_fallback_scores(x[not_na], break_spec)
         next
       }
       breaks <- break_spec$breaks
@@ -289,6 +302,42 @@ quantile_transform <- function(data, n_quantiles = 4, var_names = NULL,
   n_valid <- sum(!is.na(ranks))
   out <- floor((ranks - 1) / n_valid * n_quantiles)
   pmin(out, n_quantiles - 1)
+}
+
+
+#' Score values against a stored tie-fallback break spec
+#'
+#' A value scores like the nearest training value at or below it, and values
+#' outside the training range get the lowest or highest training score.
+#' Between two training levels the training ECDF is flat at the lower level's
+#' cumulative share F, so an unseen value there is scored
+#' `floor(n_quantiles * F)`, kept between the scores of its two neighbouring
+#' training levels: a detected value just above a large non-detect block
+#' lands in the bin its position implies instead of inheriting the
+#' non-detect score. Specs saved without `level_cdf` (sglwqs <= 1.0.3) keep
+#' the lower-neighbour score.
+#' @keywords internal
+#' @noRd
+.replay_fallback_scores <- function(x, break_spec) {
+  lower <- break_spec$score_lower
+  out <- break_spec$scores[pmax(1L, findInterval(x, lower))]
+  levels <- break_spec$level_values
+  cdf <- break_spec$level_cdf
+  n_q <- break_spec$n_quantiles
+  if (is.null(levels) || is.null(cdf) || is.null(n_q) ||
+      length(levels) != length(cdf) || length(levels) < 2L) {
+    return(out)
+  }
+  idx <- findInterval(x, levels)
+  gap <- idx >= 1L & idx < length(levels) & !(x %in% levels)
+  if (any(gap)) {
+    level_scores <- break_spec$scores[pmax(1L, findInterval(levels, lower))]
+    k <- idx[gap]
+    s <- pmin(floor(cdf[k] * n_q + 1e-12), n_q - 1)
+    s <- pmin(pmax(s, level_scores[k]), level_scores[k + 1L])
+    out[gap] <- s
+  }
+  out
 }
 
 

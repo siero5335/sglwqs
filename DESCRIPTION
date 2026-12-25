@@ -1,6 +1,6 @@
 Package: sglwqs
 Title: Weighted Quantile Sum Regression with Sparse Group Lasso
-Version: 1.0.3
+Version: 1.0.4
 Authors@R: 
     person("Akifumi", "Eguchi", email = "siero5335@gmail.com", role = c("aut", "cre"))
 Description: Performs Weighted Quantile Sum (WQS) regression using Sparse Group 
@@ -19,7 +19,7 @@ BugReports: https://github.com/siero5335/sglwqs/issues
 Encoding: UTF-8
 Depends: R (>= 3.5.0)
 Roxygen: list(markdown = TRUE)
-Imports: sparsegl, ggplot2, tidyr, dplyr, rlang, stats, utils,
+Imports: sparsegl, Matrix, ggplot2, tidyr, dplyr, rlang, stats, utils,
         generics
 Suggests: qgcomp, gWQS, groupWQS, future.apply, future, patchwork,
         mice, knitr, rmarkdown, MASS, tibble, survey, testthat (>=

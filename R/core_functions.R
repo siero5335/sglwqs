@@ -115,7 +115,7 @@ fit_sgl_core <- function(X_quantile, y, cov_matrix, var_names, cov_names,
   # Fit Sparse Group Lasso (with error handling)
   fit <- tryCatch({
     withCallingHandlers(
-      sparsegl::cv.sparsegl(
+      .sgl_backend_fit_cv(
         x = design_matrix,
         y = y,
         group = group,
@@ -205,6 +205,89 @@ fit_sgl_core <- function(X_quantile, y, cov_matrix, var_names, cov_names,
     group = group,
     selection_diagnostics = selection_diagnostics
   ))
+}
+
+
+#' Center design columns before the sparse-group backend
+#'
+#' `sparsegl`'s `standardize = TRUE` scales each column by its uncentered
+#' norm `sqrt(sum(x^2))`, so without centering the penalty depends on where a
+#' column starts (a 1/2 coding is penalized more than the same 0/1 coding)
+#' and on each column's mean/SD ratio. Centering (weighted when `weights` is
+#' given) makes selection invariant to shifting a column;
+#' `.sgl_shift_backend_intercept()` moves the stored intercepts back to the
+#' original scale, so linear predictors are unchanged.
+#' @keywords internal
+#' @noRd
+.sgl_center_backend_args <- function(args) {
+  x <- args$x
+  if (is.null(x) || !is.matrix(x) || !is.numeric(x) || ncol(x) == 0L) {
+    return(list(args = args, center = NULL))
+  }
+  w <- args$weights
+  center <- if (!is.null(w) && length(w) == nrow(x) && all(is.finite(w)) &&
+                sum(w) > 0) {
+    colSums(x * w) / sum(w)
+  } else {
+    colMeans(x)
+  }
+  center[!is.finite(center)] <- 0
+  args$x <- sweep(x, 2L, center, `-`)
+  list(args = args, center = stats::setNames(as.numeric(center), colnames(x)))
+}
+
+
+#' Shift backend intercepts fitted on centered columns back to the original scale
+#'
+#' Rewrites the intercept path `b0` of a `sparsegl` fit (or of the full-data
+#' fit inside a `cv.sparsegl` object) as `b0 - t(beta) %*% center`, so that
+#' `coef()` and `predict()` on the stored object use the original, uncentered
+#' design.
+#' @keywords internal
+#' @noRd
+.sgl_shift_backend_intercept <- function(fit, center) {
+  if (is.null(center) || !length(center) || all(center == 0)) return(fit)
+  shift_path <- function(obj) {
+    if (is.null(obj) || is.null(obj$b0) || is.null(obj$beta)) return(obj)
+    obj$b0 <- stats::setNames(
+      as.numeric(obj$b0) - as.numeric(Matrix::crossprod(obj$beta, center)),
+      names(obj$b0)
+    )
+    obj
+  }
+  if (!is.null(fit$sparsegl.fit)) {
+    fit$sparsegl.fit <- shift_path(fit$sparsegl.fit)
+  } else {
+    fit <- shift_path(fit)
+  }
+  fit
+}
+
+
+#' Fit the sparse-group backend on a centered design
+#'
+#' Wrappers around `sparsegl::sparsegl()` and `sparsegl::cv.sparsegl()` that
+#' center `x` first, restore the intercepts to the original scale and store
+#' the centers in `sglwqs_x_center`. Every backend call goes through these.
+#' @keywords internal
+#' @noRd
+.sgl_backend_fit <- function(...) {
+  prep <- .sgl_center_backend_args(list(...))
+  fit <- do.call(sparsegl::sparsegl, prep$args)
+  fit <- .sgl_shift_backend_intercept(fit, prep$center)
+  fit$sglwqs_x_center <- prep$center
+  fit
+}
+
+
+#' @keywords internal
+#' @noRd
+.sgl_backend_fit_cv <- function(...) {
+  prep <- .sgl_center_backend_args(list(...))
+  fit <- do.call(sparsegl::cv.sparsegl, prep$args)
+  fit <- .sgl_shift_backend_intercept(fit, prep$center)
+  fit$sglwqs_x_center <- prep$center
+  fit
 }
 
 
